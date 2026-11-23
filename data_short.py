@@ -1,7 +1,8 @@
+#hola
 import pandas as pd
 import generate_data as S
 
-d = S.generate(n_sweeps=1, pre_s=0.2e-3, pulse_s=0.2e-3, post_s=0.6e-3, seed=1)
+d = S.generate(n_sweeps=1000, pre_s=0.2e-3, pulse_s=0.2e-3, post_s=0.6e-3, seed=1)
 
 df = pd.DataFrame({
     "sweep_id": d["sweep_id"],
@@ -10,4 +11,5 @@ df = pd.DataFrame({
     "state_index": d["states"],
     "current_pA": d["current_pA"].round(2) + 0.0,
 })
+df.to_csv("ampa_data.csv", index=False)
 print(df)
