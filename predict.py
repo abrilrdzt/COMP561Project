@@ -2,49 +2,42 @@ import numpy as np
 
 def emission_probability();
 
-def viterbi(observations, transitions, means, initial):
+def viterbi(current, transition):
 
-    N = len(means)         
-    L = len(observations)  
+    L = len(current)
+    N = len(states)
 
-    # Dynamic programming and traceback tables
     V = np.full((N, L), -np.inf)
-    B = np.zeros((N, L), dtype=int)
+    traceback = np.zeros((N, L), dtype=int)
 
     with np.errstate(divide="ignore"):
-        log_T = np.log(transitions)
-        log_I = np.log(initial)
+        log_T = np.log(transition)
 
-    # 1. Initialization
-    for beta in range(N):
-        V[beta, 0] = (
-            log_I[beta]
-            + emission_probability(observations[0], means[beta])
-        )
+    # Initialization: assume receptor starts in R0
+    V[0, 0] = log_emission(current[0], 0)
 
-    # 2. Recurrence
-    for i in range(1, L):
+    # Fill the dynamic programming table
+    for t in range(1, L):
 
-        # Select transition matrix for this time interval
-        T = log_T if log_T.ndim == 2 else log_T[i - 1]
+        for j in range(N):
 
-        for beta in range(N):
+            scores = V[:, t-1] + log_T[:, j]
 
-            scores = V[:, i - 1] + T[:, beta]
+            best_previous = np.argmax(scores)
 
-            V[beta, i] = (
-                np.max(scores)
-                + emission_probability(observations[i], means[beta])
+            V[j, t] = (
+                scores[best_previous]
+                + log_emission(current[t], j)
             )
 
-            B[beta, i] = np.argmax(scores)
+            traceback[j, t] = best_previous
 
-    # 3. Termination
+    # Traceback
     path = np.zeros(L, dtype=int)
-    path[L - 1] = np.argmax(V[:, L - 1])
 
-    # 4. Traceback
-    for i in range(L - 1, 0, -1):
-        path[i - 1] = B[path[i], i]
+    path[-1] = np.argmax(V[:, -1])
+
+    for t in range(L-1, 0, -1):
+        path[t-1] = traceback[path[t], t]
 
     return path
