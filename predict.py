@@ -114,7 +114,7 @@ def fit_model(current, glutamate_on, max_iterations):
         # Backward pass. Count transitions and open sublevels using probabilities.
         backward = np.ones((num_sweeps, 3))
         transition_counts = np.zeros_like(transition)
-        open_counts = np.zeros(3)
+        open_counts = npd.zeros(3)
         level_probabilities = np.exp(open_terms - log_current[..., OPEN, None])
         for sample in range(num_samples - 1, 0, -1):
             phase = glutamate_on[sample]
