@@ -1,4 +1,4 @@
-"""Run python3 predict_bw.py in COMP561Project. Requires numpy, pandas, scipy."""
+"""Run python3 predict2.py in COMP561Project. Requires numpy, pandas, scipy."""
 from pathlib import Path
 import argparse
 import numpy as np
@@ -10,8 +10,8 @@ MEANS = np.array([0,0,0,0,0,-.54,-.90,-1.26,0,0,0,0])
 SIGMA = .22
 K = len(STATES)
 KEY = ["sweep_id","time_us"]
-OUT = Path("hmm_results")
-FILES = (1,2,3)
+OUT = Path("hmm_results_bw_train1")
+TEST_FILES = (2, 3)
 
 
 def read_sweeps(i):
@@ -125,19 +125,18 @@ if __name__ == "__main__":
     if args.iterations<1:
         parser.error("Use at least one iteration")
     OUT.mkdir(exist_ok=True)
-    data = {i:read_sweeps(i) for i in FILES}
-    for test in FILES:
-        train = [i for i in FILES if i!=test]
-        print(f"Training on {train}, testing on {test}",flush=True)
-        phase = data[train[0]][2]
-        if not np.array_equal(phase,data[train[1]][2]):
-            raise ValueError("Training datasets need matching pulse schedules")
-        # Stack sweeps side by side so no transitions cross sweep boundaries.
-        x = np.concatenate([data[i][1] for i in train],axis=1)
-        A,history = fit_model(x,phase,args.iterations)
-        np.savez(OUT/f"dataset_{test}_model.npz",transition=A,training=train,
-                 log_likelihood=history,states=STATES,means=MEANS,sigma=SIGMA)
-        keys,current,flags = data[test]
-        result = keys.copy()
-        result["prediction"] = viterbi(current,flags,A)
-        result.to_csv(OUT/f"dataset_{test}_predictions.csv",index=False)
+
+    # Fit once using only dataset 1. No true labels enter Baum-Welch.
+    print("Training on dataset 1", flush=True)
+    _, current, phase = read_sweeps(1)
+    A, history = fit_model(current, phase, args.iterations)
+    np.savez(OUT / "model.npz", transition=A, training=[1],
+             log_likelihood=history, states=STATES, means=MEANS, sigma=SIGMA)
+
+    # Decode both held-out datasets with the same matrices.
+    for test in TEST_FILES:
+        result, current, flags = read_sweeps(test)
+        result["prediction"] = viterbi(current, flags, A)
+        filename = OUT / f"dataset_{test}_predictions.csv"
+        result.to_csv(filename, index=False)
+        print("Saved", filename)
