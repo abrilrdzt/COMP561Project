@@ -1,7 +1,7 @@
-"""Score all out-of-fold predictions from predict.py."""
+"""Score datasets 2 and 3 after running predict2.py."""
 import numpy as np
 import pandas as pd
-from predict2 import KEY, OUT, STATES, FILES
+from predict2 import KEY, OUT, STATES, TEST_FILES
 
 
 def evaluate(cm, name):
@@ -23,7 +23,7 @@ def evaluate(cm, name):
 def main():
     summary = []
     pooled = {}
-    for i in FILES:
+    for i in TEST_FILES:
         truth = pd.read_csv(f"dataset_{i}.csv",usecols=KEY+["state_name"])
         pred = pd.read_csv(OUT/f"dataset_{i}_predictions.csv")
         df = truth.merge(pred,on=KEY,how="outer",validate="one_to_one")
