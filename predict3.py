@@ -9,7 +9,7 @@ GROUPS = np.array(list('ROD'))
 K = len(STATES)
 KEY = ['sweep_id', 'time_us']
 FILES = (1, 2, 3)
-OUT = Path('hmm_results_baseline_noise')
+OUT = Path('predict3_hmm_results')
 # Time interval in microseconds
 DT_US = 20
 # Molar concentration of glutamate during pulse (10 mM)
