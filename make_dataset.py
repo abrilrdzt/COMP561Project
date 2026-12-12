@@ -55,3 +55,4 @@ if __name__ == "__main__":
         df.to_csv(f"dataset_{i}.csv", index=False)
         extra = df["noisy_current_pA"] - df["current_pA"]
         print(f"dataset_{i}.csv: {len(df)} rows, noise std = {extra.std():.3f} pA")
+        
