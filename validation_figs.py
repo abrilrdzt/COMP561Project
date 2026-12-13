@@ -170,3 +170,29 @@ def example_sweep_figure(sweep, start_ms=0, end_ms=30):
 
 example_sweep_figure(352)                                    # a sweep that stays desensitized
 example_sweep_figure(358)                                    # a sweep that recovers
+
+# ---------------------------------------------------------------
+# FIGURE 6: does reading the current faster help? (numbers made by fast_dt_test.py)
+# Faster readings are noisier, so the information per millisecond stays the same (realistic case)
+# ---------------------------------------------------------------
+fast = pd.read_csv("fast_dt_results.csv")                        # needs to be in the project folder
+fast = fast[fast.noise_mode == "same information"]               # keep only the realistic noise
+open_recall = fast[["recall_O2", "recall_O3", "recall_O4"]].mean(axis=1)   # average of the 3 open states
+
+plt.figure(figsize=(6.5, 3.8))
+plt.plot(fast.dt_us, open_recall, color=BLUE, marker="o", label="open states (O2-O4)", alpha=0.6)
+plt.plot(fast.dt_us, fast.recall_R0, color="black", marker="o", label="R0 (resting)", alpha=0.6)
+plt.plot(fast.dt_us, fast.accuracy_12, color=ORANGE, linewidth=12, alpha=0.25, zorder=2, solid_capstyle="round")      # the glow: a wide, see-through copy of the line
+plt.plot(fast.dt_us, fast.accuracy_12, color=ORANGE, marker="o", linewidth=3, markersize=8, zorder=3, label="all 12 states (overall accuracy)")   # the line itself, thicker and on top
+plt.plot(fast.dt_us, fast.recall_D1, color=RED, marker="o", label="D1 (desensitized)", alpha=0.6)
+plt.xscale("log")
+plt.gca().invert_xaxis()                                         # slow (real recording) on the left, fast on the right
+ticks = [f"{dt:g}\n({sigma:.2f})" for dt, sigma in zip(fast.dt_us, fast.sigma_pA)]
+plt.xticks(fast.dt_us, ticks)                                    # under each tick: the noise per reading
+plt.minorticks_off()
+plt.xlabel("Time between readings in µs (noise per reading in pA)")
+plt.ylabel("Correctly found (%)")
+plt.ylim(0, 105)
+plt.title("Decoding accuracy under faster readings")
+plt.legend(loc="lower left", fontsize=8)
+save("fig6_faster_readings")
