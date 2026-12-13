@@ -20,6 +20,8 @@ SWEEP = 352                          # which sweep to show in figure 5 (it has a
 PUFF = "#fff1b8"                     # light yellow band = time when glutamate is on (5 to 6 ms)
 
 Path("figures").mkdir(exist_ok=True)
+plt.rcParams["axes.titleweight"] = "bold"      # every title in the figures is bold
+plt.rcParams["axes.titlepad"] = 14   
 
 
 def save(name):
@@ -126,7 +128,7 @@ plt.yticks(range(12), STATES, fontsize=8)
 plt.xlabel("Predicted state")
 plt.ylabel("True state")
 plt.colorbar(label="% of the true state's readings")
-plt.title("True vs decoded state at the real noise level (0.22 pA)")
+plt.title("True vs decoded state\n at the real noise level (0.22 pA)")
 save("fig4_confusion_matrix")
 
 
