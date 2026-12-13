@@ -15,8 +15,9 @@ RESULTS = "noise_tests_k0fiu_cq"     # folder made by run_noise_tests.py
 LEVELS = ["0.00", "0.22", "0.44", "0.66"]              # noise levels we tested (pA)
 LEVEL_NAMES = ["none\n(0)", "real\n(0.22)", "2x\n(0.44)", "3x\n(0.66)"]   # labels for the x axis
 STATES = ["R0", "R1", "R2", "R3", "R4", "O2", "O3", "O4", "D1", "D2", "D3", "D4"]
-BLUE, ORANGE = "#257de0", "#f47230"
+BLUE, ORANGE, RED = "#257de0", "#f47230", "#e03131"
 SWEEP = 352                          # which sweep to show in figure 5 (it has an opening, so it is more interesting)
+PUFF = "#fff1b8"                     # light yellow band = time when glutamate is on (5 to 6 ms)
 
 Path("figures").mkdir(exist_ok=True)
 
@@ -89,7 +90,8 @@ save("fig2_recall_by_state")
 # FIGURE 3: accuracy over the 30 ms sweep (puff = 5 to 6 ms)
 # ---------------------------------------------------------------
 plt.figure(figsize=(7, 3.6))
-plt.axvspan(5, 6, color="#fde6d7")                           # shade the time when glutamate is on
+plt.axvspan(5, 6, color=PUFF)                                # shade the time when glutamate is on
+plt.text(5.5, 42, "glutamate\non", ha="center", fontsize=8)  # say what the band is
 colours = ["grey", "#9ccbf5", "#3f8fe6", "#0b3d91"]          # light to dark blue = more noise
 for level, colour in zip(LEVELS, colours):
     both = pd.concat([load(level, i) for i in (1, 2, 3)])    # use all three datasets together
@@ -97,7 +99,7 @@ for level, colour in zip(LEVELS, colours):
     half_ms = both.time_us // 500                             # group readings into 0.5 ms chunks
     accuracy = correct.groupby(half_ms).mean() * 100
     plt.plot(accuracy.index * 0.5, accuracy.values, color=colour, label=f"{level} pA")
-plt.xlabel("Time in a single sweep (ms)")
+plt.xlabel("Time in the 30 ms sweep (ms)")
 plt.ylabel("Readings labelled correctly (%)")
 plt.ylim(40, 102)
 plt.legend(title="Noise", loc="upper right")
@@ -128,32 +130,43 @@ plt.title("True vs decoded state at the real noise level (0.22 pA)")
 save("fig4_confusion_matrix")
 
 
-# # ---------------------------------------------------------------
-# # FIGURE 5: one sweep, true states vs what the model decoded
-# # ---------------------------------------------------------------
-# real = load("0.22", 2)                                       # dataset 22, real noise
-# real = real[(real.sweep_id == SWEEP) & (real.time_us >= 4500) & (real.time_us < 12000)]
-# loud = load("0.66", 2)                                       # same sweep, 3x noise
-# loud = loud[(loud.sweep_id == SWEEP) & (loud.time_us >= 4500) & (loud.time_us < 12000)]
+# ---------------------------------------------------------------
+# FIGURE 5: one sweep, true states vs what the model decoded (no noise, real noise, 3x noise)
+# ---------------------------------------------------------------
+def example_sweep_figure(sweep, start_ms=0, end_ms=30):
+    """Draw and save the example-sweep figure for one sweep (0 to 399 in dataset 2).
+    start_ms and end_ms choose which part of the 30 ms sweep to show (for example 4.5 and 12 to zoom in on the puff)."""
 
-# time_ms = real.time_us / 1000
-# number = {name: i for i, name in enumerate(STATES)}          # R0 -> 0, R1 -> 1, ... so we can plot states as heights
+    def one_sweep(level):
+        """Readings of this sweep, between start_ms and end_ms, for one noise level."""
+        data = load(level, 2)                                # dataset 2 (file dataset_22.csv)
+        return data[(data.sweep_id == sweep) & (data.time_us >= start_ms * 1000) & (data.time_us < end_ms * 1000)]
 
-# fig, (top, middle, bottom) = plt.subplots(3, 1, figsize=(7, 6), sharex=True)
+    number = {name: i for i, name in enumerate(STATES)}      # R0 -> 0, R1 -> 1, ... so we can plot states as heights
 
-# top.plot(time_ms, real.noisy_current_pA, color="lightgrey")  # what the model actually sees
-# top.plot(time_ms, real.current_pA, color="black")            # the clean current underneath
-# top.set_ylabel("Current (pA)")
-# top.set_title("One sweep: current, true states, decoded states")
+    fig, (top, p0, p1, p2) = plt.subplots(4, 1, figsize=(7, 8), sharex=True)
 
-# for panel, data, label in ((middle, real, "real noise\n(0.22 pA)"), (bottom, loud, "3x noise\n(0.66 pA)")):
-#     panel.step(time_ms, data.state_name.map(number), color="black", linewidth=3, label="true")
-#     panel.step(time_ms, data.prediction.map(number), color=ORANGE, label="decoded")
-#     panel.set_yticks(range(12), STATES, fontsize=7)
-#     panel.set_ylabel(label)
-# middle.legend(loc="upper left")
-# bottom.set_xlabel("Time (ms)")
+    real = one_sweep("0.22")
+    time_ms = real.time_us / 1000
+    top.plot(time_ms, real.noisy_current_pA, color="lightgrey")   # what the model sees at real noise
+    top.plot(time_ms, real.current_pA, color="black")             # the clean current underneath
+    top.set_ylabel("Current (pA)")
+    top.set_title(f"Example sweep (dataset 2, sweep {sweep} of 400)")
 
-# for panel in (top, middle, bottom):
-#     panel.axvspan(5, 6, color="#fde6d7")                     # shade the glutamate puff
-# save("fig5_example_sweep")
+    panels = ((p0, "0.00", "no noise"), (p1, "0.22", "real noise\n(0.22 pA)"), (p2, "0.66", "3x noise\n(0.66 pA)"))
+    for panel, level, label in panels:
+        data = one_sweep(level)
+        panel.step(time_ms, data.state_name.map(number), color="black", linewidth=3, label="true")
+        panel.step(time_ms, data.prediction.map(number), color=RED, label="decoded")
+        panel.set_yticks(range(12), STATES, fontsize=7)
+        panel.set_ylabel(label)
+    p2.set_xlabel("Time (ms)")
+
+    for panel in (top, p0, p1, p2):
+        panel.axvspan(5, 6, color=PUFF, label="glutamate on (5-6 ms)" if panel is p0 else None)   # shade the puff
+    p0.legend(loc="center right", bbox_to_anchor=(1.0, 0.4), fontsize=8)
+    save(f"fig5_example_sweep_{sweep}")
+
+
+example_sweep_figure(352)                                    # a sweep that stays desensitized
+example_sweep_figure(358)                                    # a sweep that recovers
