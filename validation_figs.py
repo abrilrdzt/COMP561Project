@@ -105,7 +105,7 @@ plt.xlabel("Time in the 30 ms sweep (ms)")
 plt.ylabel("Readings labelled correctly (%)")
 plt.ylim(40, 102)
 plt.legend(title="Noise", loc="upper right")
-plt.title("Accuracy across the sweep at each noise level")
+plt.title("Decoding accuracy over time, averaged across sweeps")
 save("fig3_accuracy_over_time")
 
 
