@@ -74,7 +74,7 @@ for noise_mode in ("same information", "same noise per reading"):
         group_correct = GROUP[pred] == GROUP[truth]
         row = dict(noise_mode=noise_mode, dt_us=dt, sigma_pA=round(sigma, 3),
                    accuracy_12=correct.mean() * 100, accuracy_3=group_correct.mean() * 100)
-        for name in ("R0", "D1", "O2", "O3", "O4", "R4"):          # recall of a few key states
+        for name in STATES:                                           # recall of every state
             mask = truth == STATES.index(name)
             row[f"recall_{name}"] = correct[mask].mean() * 100
         rows.append(row)

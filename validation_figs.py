@@ -172,21 +172,32 @@ def example_sweep_figure(sweep, start_ms=0, end_ms=30):
 
 example_sweep_figure(352)                                    # a sweep that stays desensitized
 example_sweep_figure(358)                                    # a sweep that recovers
+example_sweep_figure(200)   
 
 # ---------------------------------------------------------------
-# FIGURE 6: does reading the current faster help? (numbers made by fast_dt_test.py)
+# FIGURE 6: does reading the current faster help? (numbers made by fast_dt.py)
 # Faster readings are noisier, so the information per millisecond stays the same (realistic case)
+# One line per state, plus the overall accuracy (orange, with a glow)
 # ---------------------------------------------------------------
 fast = pd.read_csv("fast_dt_results.csv")                        # needs to be in the project folder
 fast = fast[fast.noise_mode == "same information"]               # keep only the realistic noise
-open_recall = fast[["recall_O2", "recall_O3", "recall_O4"]].mean(axis=1)   # average of the 3 open states
 
-plt.figure(figsize=(6.5, 3.8))
-plt.plot(fast.dt_us, open_recall, color=BLUE, marker="o", label="open states (O2-O4)", alpha=0.6)
-plt.plot(fast.dt_us, fast.recall_R0, color="black", marker="o", label="R0 (resting)", alpha=0.6)
-plt.plot(fast.dt_us, fast.accuracy_12, color=ORANGE, linewidth=12, alpha=0.25, zorder=2, solid_capstyle="round")      # the glow: a wide, see-through copy of the line
-plt.plot(fast.dt_us, fast.accuracy_12, color=ORANGE, marker="o", linewidth=3, markersize=8, zorder=3, label="all 12 states (overall accuracy)")   # the line itself, thicker and on top
-plt.plot(fast.dt_us, fast.recall_D1, color=RED, marker="o", label="D1 (desensitized)", alpha=0.6)
+# colours: one gradient per group, light to dark = more glutamate bound
+# greys = resting states, blues = open states, reds = desensitized states
+# (picked by hand so that neighbouring shades are clearly different)
+line_colours = {"R0": "#bdbdbd", "R1": "#8f8f8f", "R2": "#656565", "R3": "#3b3b3b", "R4": "#000000",
+                "O2": "#9ccbf5", "O3": "#3f8fe6", "O4": "#0b3d91",
+                "D1": "#ffb4a0", "D2": "#ff6b4a", "D3": "#c4161c", "D4": "#5c0a1e"}
+
+YELLOW = "#f5b800"                                               # a golden yellow (pale yellow is hard to see on white)
+
+plt.figure(figsize=(7, 4.4))
+plt.plot(fast.dt_us, fast.accuracy_12, color=YELLOW, linewidth=12, alpha=0.25, zorder=2, solid_capstyle="round")      # the glow
+plt.plot(fast.dt_us, fast.accuracy_12, color=YELLOW, marker="o", linewidth=3, markersize=8, zorder=3, label="all 12 states (overall)")
+for state in STATES:
+    plt.plot(fast.dt_us, fast[f"recall_{state}"], color=line_colours[state], marker="o", markersize=4, linewidth=1.5, label=state)
+    if state == "R4":
+        plt.plot([], [], color="none", label=" ")                 # an empty legend entry, so that O2 starts the second column
 plt.xscale("log")
 plt.gca().invert_xaxis()                                         # slow (real recording) on the left, fast on the right
 ticks = [f"{dt:g}\n({sigma:.2f})" for dt, sigma in zip(fast.dt_us, fast.sigma_pA)]
@@ -194,7 +205,7 @@ plt.xticks(fast.dt_us, ticks)                                    # under each ti
 plt.minorticks_off()
 plt.xlabel("Time between readings in µs (noise per reading in pA)")
 plt.ylabel("Correctly found (%)")
-plt.ylim(0, 105)
+plt.ylim(-3, 105)
 plt.title("Decoding accuracy under faster readings")
-plt.legend(loc="lower left", fontsize=8)
+plt.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), fontsize=8, ncol=2)    # legend outside the plot, on the right
 save("fig6_faster_readings")
