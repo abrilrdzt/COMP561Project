@@ -1,8 +1,8 @@
 """fast_dt.py -- how much of the model's error comes from our 20 microsecond readings?
 
 Idea: simulate the receptor with very fast readings (0.5 microseconds), so almost no jump is
-missed. Then keep only every k-th reading to get slower recordings (1, 2, 5 and 20 microseconds)
-of the SAME receptor paths. Decode each one with the HMM that knows the true rules, and compare.
+missed. Then keep only every k-th reading to get slower recordings (0.5, 1, 2, 5, 10 and 20 microseconds)
+of the SAME receptor paths. Decode each one with the HMM that knows the true rules (it estimates the noise from the readings before the puff), and compare.
 Because every recording comes from the same paths, differences are caused only by the reading speed.
 
 """
@@ -68,17 +68,21 @@ for noise_mode in ("same information", "same noise per reading"):
         sigma = BASE_NOISE * np.sqrt(20 / dt) if noise_mode == "same information" else BASE_NOISE
         x = MEANS[truth] + rng.normal(0.0, sigma, size=truth.shape)
         A = np.stack([transition_probs(g, dt * 1e-6) for g in (0.0, GLU_M)])
-        pred = decode(x, glu, A, sigma)
+        # the decoder estimates sigma from the
+        # readings before the glutamate puff, when the receptor is resting and only noise is left
+        first_puff = np.flatnonzero(glu == 1)[0]
+        sigma_hat = x[:, :first_puff].std()
+        pred = decode(x, glu, A, sigma_hat)
 
         correct = pred == truth
         group_correct = GROUP[pred] == GROUP[truth]
-        row = dict(noise_mode=noise_mode, dt_us=dt, sigma_pA=round(sigma, 3),
+        row = dict(noise_mode=noise_mode, dt_us=dt, sigma_pA=round(sigma, 3), sigma_estimated_pA=round(sigma_hat, 3),
                    accuracy_12=correct.mean() * 100, accuracy_3=group_correct.mean() * 100)
         for name in STATES:                                           # recall of every state
             mask = truth == STATES.index(name)
             row[f"recall_{name}"] = correct[mask].mean() * 100
         rows.append(row)
-        print(f"{noise_mode:24s} dt={dt:>4} us  sigma={sigma:.2f}  12-state {row['accuracy_12']:.2f}%  "
+        print(f"{noise_mode:24s} dt={dt:>4} us  sigma={sigma:.2f} (estimated {sigma_hat:.3f})  12-state {row['accuracy_12']:.2f}%  "
               f"3-group {row['accuracy_3']:.2f}%", flush=True)
 
 table = pd.DataFrame(rows).round(2)
