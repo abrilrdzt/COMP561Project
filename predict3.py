@@ -1,5 +1,6 @@
 """12-state biological HMM with baseline-estimated noise and Viterbi decoding."""
 from pathlib import Path
+import time
 import numpy as np
 import pandas as pd
 from generate_data import STATES as BIO_STATES, CONDUCTANCE_PS, transition_probs
@@ -93,7 +94,12 @@ def main():
                  means=MEANS, sigma=sigma, dt_us=DT_US, glu_on_M=GLU_ON_M,
                  initial=np.eye(K)[0])
         result = keys.copy()
+
+        start = time.perf_counter()
         result['prediction'] = viterbi(current, phase, A, sigma)
+        elapsed = time.perf_counter() - start
+        print(f'Dataset {i}: Viterbi runtime = {elapsed:.4f} seconds', flush=True)
+
         filename = OUT/f'dataset_{i}_predictions.csv'
         result.to_csv(filename, index=False)
         print(f'Saved {filename}', flush=True)
@@ -102,4 +108,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
