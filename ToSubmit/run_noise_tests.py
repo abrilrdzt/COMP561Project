@@ -1,5 +1,5 @@
-"""Run predict3 unchanged, then score all three files for each noise level.
-Optional: python3 run_noise_tests.py --resume noise_tests_s5rf3w2u
+"""Run unchanged, then score all three files for each noise level.
+Optional: python3 run_noise_tests.py 
 Only resume if the dataset copies and predictor are unchanged.
 """
 import argparse
