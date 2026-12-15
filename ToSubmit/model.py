@@ -59,7 +59,6 @@ def read_sweeps(i):
 
 
 def estimate_noise(current, phase):
-    """Estimate Gaussian noise using only samples before the first pulse."""
     pulse = np.flatnonzero(phase == 1)
 
     # Makes sure there are pre-pulse readings to estimate the noise from
