@@ -1,6 +1,7 @@
-"""Run unchanged, then score all three files for each noise level.
-Optional: python3 run_noise_tests.py 
-Only resume if the dataset copies and predictor are unchanged.
+"""Run model.py on three datasets at four noise levels.
+
+Run make_dataset.py and make_datasets2.py first. Use --resume only if
+the data and model are unchanged.
 """
 import argparse
 import importlib.util
@@ -35,7 +36,10 @@ def predict_clean(script, work):
         return np.where(matches, 0.0, -np.inf)
 
     model.log_emissions = exact_emissions
-    A = model.biological_transition()
+    if hasattr(model, "biological_transition"):
+        A = model.biological_transition()
+    else:
+        A = model.transition_matrices
     previous = Path.cwd()
     try:
         os.chdir(work)
@@ -53,7 +57,7 @@ def predict_clean(script, work):
             keys.to_csv(model.OUT / f"dataset_{i}_predictions.csv", index=False)
             np.savez(model.OUT / f"dataset_{i}_model.npz", transition=A, states=model.STATES,
                      means=model.MEANS, sigma=0.0, emission="deterministic",
-                     dt_us=model.DT_US, glu_on_M=model.GLU_ON_M, initial=np.eye(model.K)[0])
+                     dt_us=model.DT_US, glu_on_M=model.GLU_ON_M, initial=np.eye(len(model.STATES))[0])
             baseline = current[:np.flatnonzero(phase)[0]]
             rows.append(dict(dataset=i, sigma_pA=0.0, baseline_mean_pA=baseline.mean(),
                              baseline_samples=baseline.size, sigma_source="known clean"))
@@ -73,7 +77,14 @@ def predict(script, folder, column):
             predict_clean(script, work)
         else:
             subprocess.run([sys.executable, str(script)], cwd=work, check=True)
-        (work / "hmm_results_baseline_noise").rename(folder)
+        # Locate the output by its contents so model.py can name its own folder.
+        required = ["noise_estimates.csv"] + [f"dataset_{i}_predictions.csv" for i in SOURCES]
+        matches = [p for p in work.iterdir() if p.is_dir()
+                   and all((p / name).is_file() for name in required)]
+        if len(matches) != 1:
+            raise RuntimeError("Expected one results folder from model.py containing "
+                               "noise_estimates.csv and all three prediction CSVs.")
+        matches[0].rename(folder)
 
 
 def evaluate(cm, folder, name):
@@ -151,11 +162,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resume", type=Path, help="Previous noise_tests folder for unchanged inputs")
     args = parser.parse_args()
-    script = ROOT / "predict3.py"
-    if not script.exists():
-        script = ROOT / "predict_baseline_noise.py"
-    if not script.exists():
-        raise FileNotFoundError("Place predict3.py beside this runner.")
+    script = ROOT / "model.py"
+    if not script.is_file():
+        raise FileNotFoundError(f"Place model.py beside this runner in {ROOT}")
     for path in SOURCES.values():
         missing = set(KEY + ["state_name", "glutamate_on", *LEVELS.values()]) - set(pd.read_csv(path, nrows=0))
         if missing:
@@ -191,3 +200,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
